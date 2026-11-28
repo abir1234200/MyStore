@@ -1,4 +1,3 @@
-
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -8,19 +7,13 @@ export const verifyMail = async (token, email) => {
         `https://my-store-nine-sand-65.vercel.app/user/verify/${token}`;
 
     const { data, error } = await resend.emails.send({
-        from: "MyStore <onboarding@resend.dev>",
+        from: "MyStore <no-reply@mystorecart.in>",
         to: email,
         subject: "Verify Your Email",
-
         html: `
             <h2>Welcome to MyStore!</h2>
-
             <p>Please click the link below to verify your email:</p>
-
-            <a href="${verificationLink}">
-                Verify Email
-            </a>
-
+            <a href="${verificationLink}">Verify Email</a>
             <p>This verification link expires in 5 minutes.</p>
         `,
     });
