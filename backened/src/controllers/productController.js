@@ -1,25 +1,38 @@
-
 import mongoose from "mongoose";
-import fs from "fs/promises";
-import path from "path";
 
 import productSchema from "../models/productSchema.js";
 import categorySchema from "../models/categorySchema.js";
+import cloudinary from "../config/cloudinary.js";
 
-// =====================================
-// HELPER: Delete image safely
-// =====================================
+
+const getPublicIdFromUrl = (imageUrl) => {
+  try {
+    const url = new URL(imageUrl);
+    const uploadIndex = url.pathname.indexOf("/upload/");
+
+    if (uploadIndex === -1) return null;
+
+    let publicId = url.pathname.slice(
+      uploadIndex + "/upload/".length
+    );
+
+    publicId = publicId.replace(/^v\d+\//, "");
+    publicId = publicId.replace(/\.[^/.]+$/, "");
+
+    return publicId;
+
+  } catch {
+    return null;
+  }
+};
+
 
 const deleteImageSafely = async (image) => {
   try {
-    if (!image || !image.startsWith("/uploads/")) {
+    if (!image || !image.includes("res.cloudinary.com")) {
       return;
     }
 
-    const filename = path.basename(image);
-    const imagePath = path.resolve("uploads", filename);
-
-    // Check whether another product uses this image
     const productUsingImage = await productSchema.findOne({
       images: image
     });
@@ -28,7 +41,6 @@ const deleteImageSafely = async (image) => {
       return;
     }
 
-    // Check whether a category uses this image
     const categoryUsingImage = await categorySchema.findOne({
       image: image
     });
@@ -37,32 +49,29 @@ const deleteImageSafely = async (image) => {
       return;
     }
 
-    await fs.unlink(imagePath);
+    const publicId = getPublicIdFromUrl(image);
+
+    if (publicId) {
+      await cloudinary.uploader.destroy(publicId);
+    }
 
   } catch (error) {
-    if (error.code !== "ENOENT") {
-      console.error("Image deletion failed:", error);
-    }
+    console.error("Image deletion failed:", error);
   }
 };
 
-
-// =====================================
-// HELPER: Delete newly uploaded files
-// =====================================
 
 const deleteUploadedFiles = async (files = []) => {
   for (const file of files) {
     try {
-      await fs.unlink(file.path);
-    } catch (error) {
-      if (error.code !== "ENOENT") {
-        console.error("Uploaded file cleanup failed:", error);
+      if (file.filename) {
+        await cloudinary.uploader.destroy(file.filename);
       }
+    } catch (error) {
+      console.error("Uploaded file cleanup failed:", error);
     }
   }
 };
-
 
 
 export const createProduct = async (req, res) => {
@@ -76,7 +85,7 @@ export const createProduct = async (req, res) => {
     } = req.body;
 
     const images = req.files
-      ? req.files.map((file) => `/uploads/${file.filename}`)
+      ? req.files.map((file) => file.path)
       : [];
 
     const existingCategory = await categorySchema.findOne({
@@ -130,7 +139,6 @@ export const createProduct = async (req, res) => {
     });
   }
 };
-
 
 
 export const getProducts = async (req, res) => {
@@ -206,7 +214,6 @@ export const getProducts = async (req, res) => {
     });
   }
 };
-
 
 
 export const getProductById = async (req, res) => {
@@ -315,16 +322,13 @@ export const updateMyProduct = async (req, res) => {
       });
     }
 
-
     let images = existingProduct.images;
-
 
     if (req.files && req.files.length > 0) {
       images = req.files.map(
-        (file) => `/uploads/${file.filename}`
+        (file) => file.path
       );
     }
-
 
     const updatedProduct = await productSchema.findOneAndUpdate(
       {
@@ -344,7 +348,6 @@ export const updateMyProduct = async (req, res) => {
         runValidators: true
       }
     );
-
 
     if (req.files && req.files.length > 0) {
       for (const oldImage of existingProduct.images) {
@@ -373,8 +376,6 @@ export const updateMyProduct = async (req, res) => {
 };
 
 
-
-
 export const deleteMyProduct = async (req, res) => {
   try {
     const product = await productSchema.findOneAndDelete({
@@ -388,7 +389,6 @@ export const deleteMyProduct = async (req, res) => {
         message: "Product not found or you are not authorized to delete it"
       });
     }
-
 
     if (product.images && product.images.length > 0) {
       for (const image of product.images) {

@@ -24,11 +24,7 @@ const ProductCard = ({ product }) => {
 
     const productImage = product.images?.[0] || product.image || "";
 
-    const imageUrl = productImage
-        ? productImage.startsWith("http")
-            ? productImage
-            : `${API_URL}${productImage.startsWith("/") ? "" : "/"}${productImage}`
-        : "";
+    const imageUrl = productImage;
 
     const handleAddToCart = async () => {
         try {
@@ -65,7 +61,10 @@ const ProductCard = ({ product }) => {
             }
 
         } catch (error) {
-            console.error("Add to cart error:", error.response?.data || error.message);
+            console.error(
+                "Add to cart error:",
+                error.response?.data || error.message
+            );
 
             toast.error(
                 error.response?.data?.message ||
@@ -134,7 +133,10 @@ const ProductCard = ({ product }) => {
             }
 
         } catch (error) {
-            console.error("Add to wishlist error:", error.response?.data || error.message);
+            console.error(
+                "Add to wishlist error:",
+                error.response?.data || error.message
+            );
 
             toast.error(
                 error.response?.data?.message ||

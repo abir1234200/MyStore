@@ -23,12 +23,10 @@ export const createCategory = async (req, res) => {
   }
 };
 
+
 export const getCategories = async (req, res) => {
   try {
     const categories = await categorySchema.find();
-
-    console.log("Categories found:", categories);
-    console.log("Collection:", categorySchema.collection.name);
 
     return res.status(200).json({
       success: true,

@@ -34,34 +34,36 @@ const ProductDetails = () => {
     return `${API_URL}${image.startsWith("/") ? "" : "/"}${image}`;
   };
 
-  const getProduct = async () => {
-    try {
-      setLoading(true);
-
-      const response = await axios.get(
-        `${API_URL}/product/${id}`
-      );
-
-      if (response.data.success) {
-        setProduct(response.data.product);
-      }
-
-    } catch (error) {
-      console.log("Product details error:", error);
-
-      toast.error(
-        error.response?.data?.message ||
-        "Failed to load product"
-      );
-
-      setProduct(null);
-
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const getProduct = async () => {
+      try {
+        setLoading(true);
+
+        const response = await axios.get(
+          `${API_URL}/product/${id}`
+        );
+
+        if (response.data.success) {
+          setProduct(response.data.product);
+        } else {
+          setProduct(null);
+        }
+
+      } catch (error) {
+        console.log("Product details error:", error);
+
+        toast.error(
+          error.response?.data?.message ||
+          "Failed to load product"
+        );
+
+        setProduct(null);
+
+      } finally {
+        setLoading(false);
+      }
+    };
+
     getProduct();
   }, [id]);
 
